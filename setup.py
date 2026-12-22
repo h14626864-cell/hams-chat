@@ -35,3 +35,23 @@ t = t.replace('sourceCompatibility = JavaVersion.VERSION_17',
               'isCoreLibraryDesugaringEnabled = true\n        sourceCompatibility = JavaVersion.VERSION_17')
 t += '\ndependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5") }\n'
 g.write_text(t)
+
+# Patch flutter_pcm_sound (old compileSdk33/Java8 breaks new AGP) via local override
+import urllib.request, tarfile, io, json as _json
+try:
+    meta = _json.loads(urllib.request.urlopen('https://pub.dev/api/packages/flutter_pcm_sound', timeout=30).read())
+    url = meta['latest']['archive_url']
+    data = urllib.request.urlopen(url, timeout=60).read()
+    dest = pathlib.Path('app/local_pcm'); dest.mkdir(parents=True, exist_ok=True)
+    tarfile.open(fileobj=io.BytesIO(data), mode='r:gz').extractall(dest)
+    bg = dest / 'android/build.gradle'
+    s = bg.read_text()
+    s = s.replace('compileSdkVersion 33', 'compileSdkVersion 36')
+    s = s.replace('JavaVersion.VERSION_1_8', 'JavaVersion.VERSION_17')
+    s = s.replace('minSdkVersion 19', 'minSdkVersion 24')
+    bg.write_text(s)
+    pathlib.Path('app/pubspec_overrides.yaml').write_text(
+        'dependency_overrides:\n  flutter_pcm_sound:\n    path: local_pcm\n')
+    print('pcm override ready', meta['latest']['version'])
+except Exception as e:
+    print('pcm override failed', e)
