@@ -25,3 +25,13 @@ m.write_text(s)
     android:accessibilityFlags="flagDefault"
     android:canRetrieveWindowContent="true"
     android:canTakeScreenshot="true"/>''')
+
+g = pathlib.Path('app/android/app/build.gradle.kts')
+t = g.read_text()
+t = t.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
+t = t.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
+t = t.replace('targetSdk = flutter.targetSdkVersion', 'targetSdk = 36')
+t = t.replace('sourceCompatibility = JavaVersion.VERSION_17',
+              'isCoreLibraryDesugaringEnabled = true\n        sourceCompatibility = JavaVersion.VERSION_17')
+t += '\ndependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5") }\n'
+g.write_text(t)
