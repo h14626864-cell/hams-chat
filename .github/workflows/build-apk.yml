@@ -1,0 +1,29 @@
+version: 2.1
+jobs:
+  apk:
+    docker:
+      - image: cimg/android:2025.04.1
+    resource_class: large
+    steps:
+      - checkout
+      - run:
+          name: Build APK
+          no_output_timeout: 20m
+          command: |
+            git clone --depth 1 -b stable https://github.com/flutter/flutter.git ~/flutter
+            export PATH="$HOME/flutter/bin:$PATH"
+            flutter create --project-name smart_chat app
+            cp main.dart gemini.dart live.dart app/lib/
+            cp MainActivity.kt AgentService.kt app/android/app/src/main/kotlin/com/example/smart_chat/
+            python3 setup.py
+            cd app
+            rm -rf test
+            flutter pub add http flutter_secure_storage path_provider flutter_markdown_plus file_picker:^11.0.0 share_plus:^12.0.0 record:^6.0.0 flutter_pcm_sound:^3.0.0
+            flutter build apk --release
+      - store_artifacts:
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          destination: hams-ai.apk
+workflows:
+  build:
+    jobs:
+      - apk
