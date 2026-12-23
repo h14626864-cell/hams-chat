@@ -105,8 +105,25 @@ try:
     ov = pathlib.Path('app/pubspec_overrides.yaml')
     s = ov.read_text() if ov.exists() else 'dependency_overrides:\n'
     if 'file_picker' not in s:
-        s += '  file_picker: 10.3.10\n'
+        s += '  file_picker:\n    path: local_file_picker\n'
         ov.write_text(s)
     print('file_picker pinned')
 except Exception as e:
     print('pin failed', e)
+
+
+# Patch file_picker for AGP9 (kotlin sources not compiled)
+try:
+    import urllib.request as _u, tarfile as _t, io as _io
+    data = _u.urlopen('https://pub.dev/api/archives/file_picker-11.0.3.tar.gz', timeout=60).read()
+    dest = pathlib.Path('app/local_file_picker'); dest.mkdir(parents=True, exist_ok=True)
+    _t.open(fileobj=_io.BytesIO(data), mode='r:gz').extractall(dest)
+    bg = dest / 'android/build.gradle'; s = bg.read_text()
+    s = s.replace("if (!isAgp9OrAbove) {\n    apply plugin: 'org.jetbrains.kotlin.android'\n}",
+                  "apply plugin: 'org.jetbrains.kotlin.android'")
+    s = s.replace("    if (!isAgp9OrAbove) {\n        kotlinOptions {",
+                  "    sourceSets { main.java.srcDirs += 'src/main/kotlin' }\n    if (true) {\n        kotlinOptions {")
+    bg.write_text(s)
+    print('file_picker local patch ready')
+except Exception as e:
+    print('file_picker patch failed', e)
