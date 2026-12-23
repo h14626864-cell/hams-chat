@@ -99,3 +99,14 @@ exit $code
         print('flutter wrapper installed', fl)
 except Exception as e:
     print('wrapper failed', e)
+
+# file_picker 11 breaks GeneratedPluginRegistrant; pin older via overrides
+try:
+    ov = pathlib.Path('app/pubspec_overrides.yaml')
+    s = ov.read_text() if ov.exists() else 'dependency_overrides:\n'
+    if 'file_picker' not in s:
+        s += '  file_picker: 10.3.10\n'
+        ov.write_text(s)
+    print('file_picker pinned')
+except Exception as e:
+    print('pin failed', e)
